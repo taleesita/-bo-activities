@@ -1,5 +1,5 @@
 // Bo Activities Service Worker
-const CACHE = 'bo-activities-v1';
+const CACHE = 'bo-activities-v2';
 
 const PRECACHE = [
   './index.html',
