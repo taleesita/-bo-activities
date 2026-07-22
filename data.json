@@ -1,0 +1,688 @@
+{
+  "meta": {
+    "title": "Bo Activities",
+    "generated": "2026-07-21",
+    "note": "Seeded from Taly's Brooklyn baby-activities sheet. Times/days shift; use recheck.",
+    "schemaVersion": 1
+  },
+  "activities": [
+    {
+      "name": "Tots Open Gym",
+      "venue": "Gotham Gymnastics",
+      "address": "315 Douglass St, Brooklyn, NY 11217",
+      "type": "Open Play",
+      "neighborhood": "Gowanus",
+      "age": "walking – 3 yrs",
+      "price": "$30",
+      "registration": "Registration required",
+      "sourceUrl": "https://www.gothamgymnastics.com/open-gyms",
+      "slots": [
+        {
+          "day": 1,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "day": 4,
+          "start": "10:30",
+          "end": "12:00"
+        }
+      ],
+      "description": "Toddlers (18 mo–3 yr) explore gymnastics equipment, soft mats, and stations at their own pace with a caregiver. Coaches guide balance, coordination, and basic movements. Every Monday & Thursday. Walking–3 yr olds must be accompanied by an adult.",
+      "id": "01-tots-open-gym-gotham-gymnastics",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Mini Open Gym",
+      "venue": "Gotham Gymnastics",
+      "address": "315 Douglass St, Brooklyn, NY 11217",
+      "type": "Open Play",
+      "neighborhood": "Gowanus",
+      "age": "6 months – walking",
+      "price": "Free",
+      "registration": "Registration required",
+      "sourceUrl": "https://www.gothamgymnastics.com/open-gyms",
+      "slots": [
+        {
+          "day": 4,
+          "start": "9:30",
+          "end": "10:00"
+        }
+      ],
+      "description": "Free 30-minute session for the youngest movers (6 mo–walking). Coaches engage kids with songs, balls, parachutes in the sensory/dance room. First come, first served. Parent participation required.",
+      "id": "02-mini-open-gym-gotham-gymnastics",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Debbie Bruckman Babies and Toddlers",
+      "venue": "Shapeshifter Lab",
+      "address": "837 Union Street, Brooklyn, NY 11215",
+      "type": "Music / Movement",
+      "neighborhood": "Center Slope",
+      "age": "Babies and toddlers",
+      "price": "$25",
+      "registration": "Registration required",
+      "sourceUrl": "",
+      "slots": [
+        {
+          "day": 1,
+          "start": "12:00",
+          "end": "12:40"
+        },
+        {
+          "day": 2,
+          "start": "12:00",
+          "end": "12:40"
+        },
+        {
+          "day": 4,
+          "start": "12:00",
+          "end": "12:40"
+        }
+      ],
+      "description": "Great music, little instruments, scarves, parachute, and true community with Debbie in the upstairs private yoga room. Roll strollers in; class is upstairs in the bright airy yoga room.",
+      "id": "03-debbie-bruckman-babies-and-toddlers-shapeshifter-lab",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Singalong",
+      "venue": "Ume Ume",
+      "address": "319 4th Avenue (@ 3rd Street), Brooklyn, NY 11215",
+      "type": "Music / Movement",
+      "neighborhood": "Center Slope",
+      "age": "all ages",
+      "price": "$25",
+      "registration": "Registration recommended",
+      "sourceUrl": "https://www.umeumearts.com/drop-in-classes",
+      "slots": [
+        {
+          "day": 1,
+          "start": "12:30",
+          "end": "13:10"
+        },
+        {
+          "day": 2,
+          "start": "10:30",
+          "end": "11:10"
+        }
+      ],
+      "description": "Exploring musical hits across artists and genres; kids create music with string, percussion, and woodwind instruments and their own voice.",
+      "id": "04-singalong-ume-ume",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Park Slope Storytime",
+      "venue": "Park Slope Library",
+      "address": "431 6th Ave, Brooklyn, NY 11215",
+      "type": "Storytime",
+      "neighborhood": "Park Slope",
+      "age": "0–5",
+      "price": "Free",
+      "registration": "Yes – registration opens 24 hours prior",
+      "sourceUrl": "https://www.bklynlibrary.org/calendar/list?library=44",
+      "slots": [
+        {
+          "day": 2,
+          "start": "13:30",
+          "end": "14:15"
+        },
+        {
+          "day": 3,
+          "start": "10:30",
+          "end": "11:00"
+        }
+      ],
+      "description": "Bilingual storytime with songs, fingerplays, and stories for babies, toddlers, and caregivers, plus 15 min of tummy time and socialization afterward. One registration per family; opens 24h before. Late entry not permitted beyond a 10-min grace period. Days/times shift — verify before going.",
+      "id": "05-park-slope-storytime-park-slope-library",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Art Playgroup for Babies",
+      "venue": "Private Picassos",
+      "address": "293 Grand Ave, Ground Floor, Brooklyn, NY 11238",
+      "type": "Arts / Crafts",
+      "neighborhood": "Clinton Hill",
+      "age": "1 – 1.5 years",
+      "price": "$20",
+      "registration": "Yes",
+      "sourceUrl": "https://www.privatepicassos.com/upcoming-classes-events",
+      "slots": [
+        {
+          "day": 2,
+          "start": "9:00",
+          "end": "9:45"
+        }
+      ],
+      "description": "Unstructured art playgroup with baby-safe supplies — play dough, liquid watercolors, finger paint, collage — plus a floor area with dot markers, stickers, giant crayons, and sensory materials. Perfect for babies still mouthing. Come dressed for a mess.",
+      "id": "06-art-playgroup-for-babies-private-picassos",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Tuesday Morning Music",
+      "venue": "Jalopy Theater",
+      "address": "315 Columbia St, Brooklyn, NY 11231",
+      "type": "Music / Movement",
+      "neighborhood": "BoCoCa",
+      "age": "all ages",
+      "price": "$25 per family",
+      "registration": "Yes – register in advance",
+      "sourceUrl": "https://www.viewcy.com/e/morning_music",
+      "slots": [
+        {
+          "day": 2,
+          "start": "9:30",
+          "end": "10:15"
+        },
+        {
+          "day": 2,
+          "start": "10:30",
+          "end": "11:15"
+        }
+      ],
+      "description": "All-ages cross-generational singalong with Kyle Tigges. Come to sing, dance, or listen. Two sessions each Tuesday. Drop-in $25 per family (please register in advance).",
+      "id": "07-tuesday-morning-music-jalopy-theater",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Hopalong Andrew",
+      "venue": "Whole Foods Cafe / Gowanus",
+      "address": "214 3rd St, Brooklyn, NY 11215",
+      "type": "Music / Movement",
+      "neighborhood": "Gowanus",
+      "age": "all ages",
+      "price": "$20/child (siblings $10)",
+      "registration": "Drop-in",
+      "sourceUrl": "https://hopalongandrew.tumblr.com/schedule",
+      "slots": [
+        {
+          "day": 2,
+          "start": "10:00",
+          "end": null
+        }
+      ],
+      "description": "Weekly drop-in concert, $20/family. Cash or Venmo @hopalongandrew (show proof of payment). Cancellations posted morning-of on Instagram Story Highlight 'Schedule.'",
+      "id": "08-hopalong-andrew-whole-foods-cafe-gowanus",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Hopalong Andrew",
+      "venue": "Underwood Park (Outdoors)",
+      "address": "Lafayette Ave, Brooklyn, NY 11205",
+      "type": "Music / Movement",
+      "neighborhood": "Clinton Hill",
+      "age": "all ages",
+      "price": "$20/child (siblings $10)",
+      "registration": "Drop-in",
+      "sourceUrl": "https://hopalongandrew.tumblr.com/schedule",
+      "slots": [
+        {
+          "day": 2,
+          "start": "11:30",
+          "end": null
+        }
+      ],
+      "description": "Weekly outdoor drop-in concert, $20/family. Check Instagram Story Highlight 'Schedule' for cancellations (posted morning-of).",
+      "id": "09-hopalong-andrew-underwood-park-outdoors",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Hopalong Andrew",
+      "venue": "Cadman Plaza Park",
+      "address": "Cadman Plaza E, Brooklyn, NY 11201",
+      "type": "Music / Movement",
+      "neighborhood": "Brooklyn Heights",
+      "age": "all ages",
+      "price": "$20/child (siblings $10)",
+      "registration": "Drop-in",
+      "sourceUrl": "https://hopalongandrew.tumblr.com/schedule",
+      "slots": [
+        {
+          "day": 3,
+          "start": "12:00",
+          "end": null
+        },
+        {
+          "day": 5,
+          "start": "12:00",
+          "end": null
+        }
+      ],
+      "description": "Weekly outdoor drop-in concert, $20/family. Check Instagram Story Highlight 'Schedule' for cancellations (posted morning-of).",
+      "id": "10-hopalong-andrew-cadman-plaza-park",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Hopalong Andrew",
+      "venue": "Carroll Park (Baby class!)",
+      "address": "President St, Brooklyn, NY 11231",
+      "type": "Music / Movement",
+      "neighborhood": "Gowanus",
+      "age": "all ages",
+      "price": "$20/child (siblings $10)",
+      "registration": "Drop-in",
+      "sourceUrl": "https://hopalongandrew.tumblr.com/schedule",
+      "slots": [
+        {
+          "day": 5,
+          "start": "12:00",
+          "end": null
+        },
+        {
+          "day": 7,
+          "start": "10:00",
+          "end": null
+        }
+      ],
+      "description": "Weekly outdoor drop-in concert (baby class!), $20/family. Check Instagram Story Highlight 'Schedule' for cancellations (posted morning-of).",
+      "id": "11-hopalong-andrew-carroll-park-baby-class",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Alamo for All (Citypoint)",
+      "venue": "Alamo Drafthouse",
+      "address": "445 Albee Square West, Brooklyn, NY 11201",
+      "type": "Movies",
+      "neighborhood": "Downtown BK",
+      "age": "Birth – infant",
+      "price": "One movie ticket per adult",
+      "registration": "Yes",
+      "sourceUrl": "https://drafthouse.com/nyc",
+      "slots": [
+        {
+          "day": 2,
+          "start": "11:00",
+          "end": "14:00"
+        }
+      ],
+      "description": "Sensory-friendly movie program for young families and guests with special needs. Lights up, sound down, all ages welcome (including infants), talking/movement allowed. First Tuesday showings follow Alamo for All rules; movie times vary. Schedule may vary during holidays.",
+      "id": "12-alamo-for-all-citypoint-alamo-drafthouse",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Adults with Babies",
+      "venue": "Nitehawk Prospect Park",
+      "address": "188 Prospect Park W, Brooklyn, NY 11215",
+      "type": "Movies",
+      "neighborhood": "South Slope / Greenwood",
+      "age": "0m – 1 year",
+      "price": "Cost of adult admission",
+      "registration": "Yes",
+      "sourceUrl": "https://nitehawkcinema.com/prospectpark/",
+      "slots": [
+        {
+          "day": 2,
+          "start": "15:15",
+          "end": null
+        }
+      ],
+      "description": "First-run features every Tuesday afternoon with full food & beverage service, catered to parents with babies 1 year or younger. Infants in arms don't require a ticket; any child using a seat requires a ticket. Showtimes vary.",
+      "id": "13-adults-with-babies-nitehawk-prospect-park",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Mini-Musicians",
+      "venue": "Park Slope Performing Arts",
+      "address": "273 Prospect Park West, Unit 1, Brooklyn, NY 11215",
+      "type": "Music / Movement",
+      "neighborhood": "Windsor Terrace",
+      "age": "6+ months",
+      "price": "$20",
+      "registration": "Drop-in",
+      "sourceUrl": "",
+      "slots": [
+        {
+          "day": 2,
+          "start": "9:15",
+          "end": "9:45"
+        }
+      ],
+      "description": "Fun, interactive drop-in class with classic preschool songs, original children's music by Mr. Lincoln, rhythm games, and sing-alongs. Little ones and caregivers explore music together.",
+      "id": "14-mini-musicians-park-slope-performing-arts",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Postnatal: Parent + Baby",
+      "venue": "Brooklyn Flow",
+      "address": "198 5th Ave, Brooklyn, NY 11217",
+      "type": "Music / Movement",
+      "neighborhood": "North Slope",
+      "age": "6 weeks – crawlers",
+      "price": "$25",
+      "registration": "Drop-in",
+      "sourceUrl": "https://www.brooklynflow.com/",
+      "slots": [
+        {
+          "day": 3,
+          "start": "10:00",
+          "end": "11:00"
+        }
+      ],
+      "description": "Gentle yoga with baby-bonding exercises — infant massage, stretching, songs — to rebuild strength after childbirth and connect with your baby. Community of new parents. Mat included. Open to babies 6 weeks up to crawlers.",
+      "id": "15-postnatal-parent-baby-brooklyn-flow",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Baby Rhythm Makers",
+      "venue": "Ume Ume",
+      "address": "319 4th Avenue (@ 3rd Street), Brooklyn, NY 11215",
+      "type": "Music / Movement",
+      "neighborhood": "Center Slope",
+      "age": "0–12 months",
+      "price": "$25",
+      "registration": "Yes",
+      "sourceUrl": "https://www.umeumearts.com/drop-in-classes",
+      "slots": [
+        {
+          "day": 3,
+          "start": "12:30",
+          "end": "13:10"
+        },
+        {
+          "day": 5,
+          "start": "12:30",
+          "end": "13:10"
+        }
+      ],
+      "description": "Introductory class to rhythm, sound, and movement — babies explore music with their voices and rhythmic instruments.",
+      "id": "16-baby-rhythm-makers-ume-ume",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Toddler Time (Carroll Gardens Library)",
+      "venue": "St. Paul Episcopal Church",
+      "address": "199 Carroll St, Brooklyn, NY 11231",
+      "type": "Storytime",
+      "neighborhood": "BoCoCa",
+      "age": "18–36 months",
+      "price": "Free",
+      "registration": "No",
+      "sourceUrl": "https://www.bklynlibrary.org/calendar/list",
+      "slots": [
+        {
+          "day": 3,
+          "start": "10:30",
+          "end": "11:00"
+        }
+      ],
+      "description": "Off-site storytime while Carroll Gardens Library is renovated. For walking toddlers (18 mo–3 yr): age-appropriate books, songs, letters, numbers, movement. Enter at the gate on Carroll Street; stroller valet available. Not a drop-off program.",
+      "id": "17-toddler-time-carroll-gardens-library-st-paul-episcopal-ch",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Babies & Books (Carroll Gardens Library)",
+      "venue": "St. Paul Episcopal Church",
+      "address": "199 Carroll St, Brooklyn, NY 11231",
+      "type": "Storytime",
+      "neighborhood": "BoCoCa",
+      "age": "Infants – walking",
+      "price": "Free",
+      "registration": "No",
+      "sourceUrl": "https://www.bklynlibrary.org/calendar/list",
+      "slots": [
+        {
+          "day": 3,
+          "start": "11:15",
+          "end": "11:45"
+        }
+      ],
+      "description": "Lapsit storytime for infants not yet walking — songs, lapsits, rhymes, and books together. Walking toddlers should attend Toddler Time at 10:30am. Enter at the gate on Carroll Street.",
+      "id": "18-babies-books-carroll-gardens-library-st-paul-episcopal-ch",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Sing with Suzi (in the Park)",
+      "venue": "JJ Byrne Playground at the Old Stone House",
+      "address": "336 3rd Street, Brooklyn, NY 11215",
+      "type": "Music / Movement",
+      "neighborhood": "Center Slope",
+      "age": "0–6",
+      "price": "Free",
+      "registration": "No",
+      "sourceUrl": "https://www.parkslopeparents.com/",
+      "slots": [
+        {
+          "day": 4,
+          "start": "10:00",
+          "end": "11:00"
+        }
+      ],
+      "description": "Seasonal free family fun — giant bubbles, live music with Suzi Shelton & Friends, dancing. No reservations required. Bring a blanket. (Seasonal: runs select weeks in fall/spring — verify current dates.)",
+      "id": "19-sing-with-suzi-in-the-park-jj-byrne-playground-at-the-old",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "In My Toddler Era!",
+      "venue": "Private Picassos",
+      "address": "293 Grand Ave, Ground Floor, Brooklyn, NY 11238",
+      "type": "Open Play",
+      "neighborhood": "Clinton Hill",
+      "age": "1.5 – 3 years",
+      "price": "$10",
+      "registration": "Yes",
+      "sourceUrl": "https://www.privatepicassos.com/upcoming-classes-events",
+      "slots": [
+        {
+          "day": 4,
+          "start": "10:00",
+          "end": "12:00"
+        }
+      ],
+      "description": "Weekly two-hour toddler play group: mini ball pit, sensory bins, wood blocks, Duplos, magna tiles, coloring stations, and books.",
+      "id": "20-in-my-toddler-era-private-picassos",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Stroller Walk",
+      "venue": "Prospect Park Audubon Center",
+      "address": "101 East Dr, Brooklyn, NY 11225",
+      "type": "Outdoor / Nature",
+      "neighborhood": "Prospect Heights",
+      "age": "Children in strollers",
+      "price": "Free",
+      "registration": "Yes",
+      "sourceUrl": "https://www.prospectpark.org/events/",
+      "slots": [
+        {
+          "day": 4,
+          "start": "10:00",
+          "end": "11:00"
+        }
+      ],
+      "description": "Leisurely naturalist-led stroll along Prospect Park's waterways with a Prospect Park Alliance naturalist. Leaves promptly at 10:00am from the Audubon Center.",
+      "id": "21-stroller-walk-prospect-park-audubon-center",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Brooklyn Children's Museum — Free Thursdays",
+      "venue": "Brooklyn Children's Museum",
+      "address": "145 Brooklyn Avenue, Brooklyn, NY 11213",
+      "type": "Open Play",
+      "neighborhood": "Crown Heights",
+      "age": "all ages",
+      "price": "Free",
+      "registration": "Reserve online in advance",
+      "sourceUrl": "https://www.brooklynkids.org/",
+      "slots": [
+        {
+          "day": 4,
+          "start": "14:00",
+          "end": "17:00"
+        }
+      ],
+      "description": "Community Access Thursdays — free admission every Thursday 2–5pm, courtesy of Amazon. Tickets can be reserved online in advance or at BCM day-of. Group visits restricted during this time.",
+      "id": "22-brooklyn-children-s-museum-free-thursdays-brooklyn-childr",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Open Hours at BBP Education Center",
+      "venue": "Brooklyn Bridge Park Education Center",
+      "address": "99 Plymouth Street, Dumbo, Brooklyn",
+      "type": "Outdoor / Nature",
+      "neighborhood": "Dumbo",
+      "age": "all ages",
+      "price": "Free",
+      "registration": "No",
+      "sourceUrl": "https://brooklynbridgepark.org/events/",
+      "slots": [
+        {
+          "day": 4,
+          "start": "15:00",
+          "end": "17:00"
+        },
+        {
+          "day": 5,
+          "start": "15:00",
+          "end": "17:00"
+        },
+        {
+          "day": 6,
+          "start": "13:00",
+          "end": "17:00"
+        },
+        {
+          "day": 7,
+          "start": "13:00",
+          "end": "17:00"
+        }
+      ],
+      "description": "Monthly educational themes, a 250-gallon aquarium of East River critters, a 10' scale model of the park, crafts, and a reading corner. Self-led investigation with guidance from expert educators.",
+      "id": "23-open-hours-at-bbp-education-center-brooklyn-bridge-park-e",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Kids Create",
+      "venue": "Pacific Branch Library",
+      "address": "25 Fourth Ave. at Pacific St., Brooklyn, NY 11217",
+      "type": "Arts / Crafts",
+      "neighborhood": "North Slope",
+      "age": "4 – 12 years",
+      "price": "Free",
+      "registration": "No",
+      "sourceUrl": "https://www.bklynlibrary.org/calendar/list",
+      "slots": [
+        {
+          "day": 4,
+          "start": "16:00",
+          "end": "17:00"
+        }
+      ],
+      "description": "Come make something at Pacific Branch — collages, painting, coloring, drawing, clay, and more. Designed for ages 4–12.",
+      "id": "24-kids-create-pacific-branch-library",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Puppet Show",
+      "venue": "Puppetworks",
+      "address": "338 6th Avenue (at 4th Street), Brooklyn, NY 11215",
+      "type": "Storytime",
+      "neighborhood": "Center Slope",
+      "age": "2y+ / 3y+",
+      "price": "$11/child, $12/adult",
+      "registration": "Reserve or walk-in",
+      "sourceUrl": "https://www.puppetworks.org/",
+      "slots": [
+        {
+          "day": 6,
+          "start": "12:30",
+          "end": "13:25"
+        },
+        {
+          "day": 6,
+          "start": "14:30",
+          "end": "15:25"
+        },
+        {
+          "day": 7,
+          "start": "12:30",
+          "end": "13:25"
+        },
+        {
+          "day": 7,
+          "start": "14:30",
+          "end": "15:25"
+        }
+      ],
+      "description": "Marionette puppet shows (rotate frequently). Reservations suggested: puppetworksinfo@gmail.com; held until 15 min before showtime. No strollers inside the theatre (park on the camera-monitored patio).",
+      "id": "25-puppet-show-puppetworks",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Children's Event",
+      "venue": "Dekalb Market Hall",
+      "address": "445 Albee Square West, Brooklyn, NY 11201",
+      "type": "Music / Movement",
+      "neighborhood": "Downtown BK",
+      "age": "All kids",
+      "price": "Free",
+      "registration": "No",
+      "sourceUrl": "https://www.dekalbmarkethall.com/",
+      "slots": [
+        {
+          "day": 6,
+          "start": "10:00",
+          "end": "12:00"
+        },
+        {
+          "day": 7,
+          "start": "10:00",
+          "end": "12:00"
+        }
+      ],
+      "description": "Every Saturday & Sunday 10am–12pm: balloon animals, magic shows, face painting, and more. All free! Bring the kids for weekend fun.",
+      "id": "26-children-s-event-dekalb-market-hall",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    }
+  ]
+}

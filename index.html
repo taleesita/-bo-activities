@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Bo Activities</title>
+    <link rel="icon" href="icon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Bo Activities">
+    <meta name="theme-color" content="#7c6cf0">
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .fadeIn { animation: fadeIn .25s ease; }
+        html { -webkit-text-size-adjust: 100%; }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script>
+        window.onerror = function(msg, url, line, col, error) {
+            var root = document.getElementById('root');
+            if (root && !root.innerHTML.trim()) {
+                root.innerHTML = '<div style="padding:32px;font-family:system-ui;max-width:600px;margin:0 auto;">' +
+                    '<h2 style="color:#dc2626;">Something went wrong</h2>' +
+                    '<p style="color:#666;">The app failed to load. Error details:</p>' +
+                    '<pre style="background:#fef2f2;padding:16px;border-radius:8px;overflow:auto;font-size:13px;color:#991b1b;">' +
+                    msg + (line ? '\\nLine: ' + line : '') + (col ? ', Col: ' + col : '') +
+                    (error && error.stack ? '\\n\\n' + error.stack : '') + '</pre></div>';
+            }
+        };
+    </script>
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+        // ============ CONFIG ============
+        const APP_VERSION = 'v1.1.0-jul21';
+        // Dedicated Firebase project for Bo Activities (auth gate + Realtime Database storage).
+        const FB_CONFIG = {
+            apiKey: "AIzaSyDXg6hae7BS7clK6krf-p1uueDchrdLzhU",
+            authDomain: "bo-activities.firebaseapp.com",
+            databaseURL: "https://bo-activities-default-rtdb.firebaseio.com",
+            projectId: "bo-activities",
+            storageBucket: "bo-activities.firebasestorage.app",
+            messagingSenderId: "859238257646",
+            appId: "1:859238257646:web:afa80271b7421fe46174ff"
+        };
+        firebase.initializeApp(FB_CONFIG);
+        const auth = firebase.auth();
+        const db = firebase.database();
+        const DB_ROOT = 'boActivities';        // everything lives under this node
+        const ALLOWED_EMAILS = ['taly.matiteyahu@gmail.com', 'doug.pickard@gmail.com'];
+        const EMAIL_TO_NAME = { 'taly.matiteyahu@gmail.com': 'Taly', 'doug.pickard@gmail.com': 'Doug' };
+
+        const STALE_DAYS = 30;                 // flag activities not verified in this many days
+        const LS_CACHE = 'bo_act_cache_v1';    // offline mirror of the cloud data for fast first paint
+
+        // Offline seed — replaced with the live data.json at runtime when available.
+        const SEED_DATA = {
+  "meta": {
+    "title": "Bo Activities",
+    "generated": "2026-07-21",
+    "note": "Seeded from Taly's Brooklyn baby-activities sheet. Times/days shift; use recheck.",
+    "schemaVersion": 1
+  },
+  "activities": [
+    {
+      "name": "Tots Open Gym",
+      "venue": "Gotham Gymnastics",
+      "address": "315 Douglass St, Brooklyn, NY 11217",
+      "type": "Open Play",
+      "neighborhood": "Gowanus",
+      "age": "walking – 3 yrs",
+      "price": "$30",
+      "registration": "Registration required",
+      "sourceUrl": "https://www.gothamgymnastics.com/open-gyms",
+      "slots": [
+        {
+          "day": 1,
+          "start": "10:30",
+          "end": "12:00"
+        },
+        {
+          "day": 4,
+          "start": "10:30",
+          "end": "12:00"
+        }
+      ],
+      "description": "Toddlers (18 mo–3 yr) explore gymnastics equipment, soft mats, and stations at their own pace with a caregiver. Coaches guide balance, coordination, and basic movements. Every Monday & Thursday. Walking–3 yr olds must be accompanied by an adult.",
+      "id": "01-tots-open-gym-gotham-gymnastics",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Mini Open Gym",
+      "venue": "Gotham Gymnastics",
+      "address": "315 Douglass St, Brooklyn, NY 11217",
+      "type": "Open Play",
+      "neighborhood": "Gowanus",
+      "age": "6 months – walking",
+      "price": "Free",
+      "registration": "Registration required",
+      "sourceUrl": "https://www.gothamgymnastics.com/open-gyms",
+      "slots": [
+        {
+          "day": 4,
+          "start": "9:30",
+          "end": "10:00"
+        }
+      ],
+      "description": "Free 30-minute session for the youngest movers (6 mo–walking). Coaches engage kids with songs, balls, parachutes in the sensory/dance room. First come, first served. Parent participation required.",
+      "id": "02-mini-open-gym-gotham-gymnastics",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Debbie Bruckman Babies and Toddlers",
+      "venue": "Shapeshifter Lab",
+      "address": "837 Union Street, Brooklyn, NY 11215",
+      "type": "Music / Movement",
+      "neighborhood": "Center Slope",
+      "age": "Babies and toddlers",
+      "price": "$25",
+      "registration": "Registration required",
+      "sourceUrl": "",
+      "slots": [
+        {
+          "day": 1,
+          "start": "12:00",
+          "end": "12:40"
+        },
+        {
+          "day": 2,
+          "start": "12:00",
+          "end": "12:40"
+        },
+        {
+          "day": 4,
+          "start": "12:00",
+          "end": "12:40"
+        }
+      ],
+      "description": "Great music, little instruments, scarves, parachute, and true community with Debbie in the upstairs private yoga room. Roll strollers in; class is upstairs in the bright airy yoga room.",
+      "id": "03-debbie-bruckman-babies-and-toddlers-shapeshifter-lab",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Singalong",
+      "venue": "Ume Ume",
+      "address": "319 4th Avenue (@ 3rd Street), Brooklyn, NY 11215",
+      "type": "Music / Movement",
+      "neighborhood": "Center Slope",
+      "age": "all ages",
+      "price": "$25",
+      "registration": "Registration recommended",
+      "sourceUrl": "https://www.umeumearts.com/drop-in-classes",
+      "slots": [
+        {
+          "day": 1,
+          "start": "12:30",
+          "end": "13:10"
+        },
+        {
+          "day": 2,
+          "start": "10:30",
+          "end": "11:10"
+        }
+      ],
+      "description": "Exploring musical hits across artists and genres; kids create music with string, percussion, and woodwind instruments and their own voice.",
+      "id": "04-singalong-ume-ume",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Park Slope Storytime",
+      "venue": "Park Slope Library",
+      "address": "431 6th Ave, Brooklyn, NY 11215",
+      "type": "Storytime",
+      "neighborhood": "Park Slope",
+      "age": "0–5",
+      "price": "Free",
+      "registration": "Yes – registration opens 24 hours prior",
+      "sourceUrl": "https://www.bklynlibrary.org/calendar/list?library=44",
+      "slots": [
+        {
+          "day": 2,
+          "start": "13:30",
+          "end": "14:15"
+        },
+        {
+          "day": 3,
+          "start": "10:30",
+          "end": "11:00"
+        }
+      ],
+      "description": "Bilingual storytime with songs, fingerplays, and stories for babies, toddlers, and caregivers, plus 15 min of tummy time and socialization afterward. One registration per family; opens 24h before. Late entry not permitted beyond a 10-min grace period. Days/times shift — verify before going.",
+      "id": "05-park-slope-storytime-park-slope-library",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Art Playgroup for Babies",
+      "venue": "Private Picassos",
+      "address": "293 Grand Ave, Ground Floor, Brooklyn, NY 11238",
+      "type": "Arts / Crafts",
+      "neighborhood": "Clinton Hill",
+      "age": "1 – 1.5 years",
+      "price": "$20",
+      "registration": "Yes",
+      "sourceUrl": "https://www.privatepicassos.com/upcoming-classes-events",
+      "slots": [
+        {
+          "day": 2,
+          "start": "9:00",
+          "end": "9:45"
+        }
+      ],
+      "description": "Unstructured art playgroup with baby-safe supplies — play dough, liquid watercolors, finger paint, collage — plus a floor area with dot markers, stickers, giant crayons, and sensory materials. Perfect for babies still mouthing. Come dressed for a mess.",
+      "id": "06-art-playgroup-for-babies-private-picassos",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Tuesday Morning Music",
+      "venue": "Jalopy Theater",
+      "address": "315 Columbia St, Brooklyn, NY 11231",
+      "type": "Music / Movement",
+      "neighborhood": "BoCoCa",
+      "age": "all ages",
+      "price": "$25 per family",
+      "registration": "Yes – register in advance",
+      "sourceUrl": "https://www.viewcy.com/e/morning_music",
+      "slots": [
+        {
+          "day": 2,
+          "start": "9:30",
+          "end": "10:15"
+        },
+        {
+          "day": 2,
+          "start": "10:30",
+          "end": "11:15"
+        }
+      ],
+      "description": "All-ages cross-generational singalong with Kyle Tigges. Come to sing, dance, or listen. Two sessions each Tuesday. Drop-in $25 per family (please register in advance).",
+      "id": "07-tuesday-morning-music-jalopy-theater",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Hopalong Andrew",
+      "venue": "Whole Foods Cafe / Gowanus",
+      "address": "214 3rd St, Brooklyn, NY 11215",
+      "type": "Music / Movement",
+      "neighborhood": "Gowanus",
+      "age": "all ages",
+      "price": "$20/child (siblings $10)",
+      "registration": "Drop-in",
+      "sourceUrl": "https://hopalongandrew.tumblr.com/schedule",
+      "slots": [
+        {
+          "day": 2,
+          "start": "10:00",
+          "end": null
+        }
+      ],
+      "description": "Weekly drop-in concert, $20/family. Cash or Venmo @hopalongandrew (show proof of payment). Cancellations posted morning-of on Instagram Story Highlight 'Schedule.'",
+      "id": "08-hopalong-andrew-whole-foods-cafe-gowanus",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Hopalong Andrew",
+      "venue": "Underwood Park (Outdoors)",
+      "address": "Lafayette Ave, Brooklyn, NY 11205",
+      "type": "Music / Movement",
+      "neighborhood": "Clinton Hill",
+      "age": "all ages",
+      "price": "$20/child (siblings $10)",
+      "registration": "Drop-in",
+      "sourceUrl": "https://hopalongandrew.tumblr.com/schedule",
+      "slots": [
+        {
+          "day": 2,
+          "start": "11:30",
+          "end": null
+        }
+      ],
+      "description": "Weekly outdoor drop-in concert, $20/family. Check Instagram Story Highlight 'Schedule' for cancellations (posted morning-of).",
+      "id": "09-hopalong-andrew-underwood-park-outdoors",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Hopalong Andrew",
+      "venue": "Cadman Plaza Park",
+      "address": "Cadman Plaza E, Brooklyn, NY 11201",
+      "type": "Music / Movement",
+      "neighborhood": "Brooklyn Heights",
+      "age": "all ages",
+      "price": "$20/child (siblings $10)",
+      "registration": "Drop-in",
+      "sourceUrl": "https://hopalongandrew.tumblr.com/schedule",
+      "slots": [
+        {
+          "day": 3,
+          "start": "12:00",
+          "end": null
+        },
+        {
+          "day": 5,
+          "start": "12:00",
+          "end": null
+        }
+      ],
+      "description": "Weekly outdoor drop-in concert, $20/family. Check Instagram Story Highlight 'Schedule' for cancellations (posted morning-of).",
+      "id": "10-hopalong-andrew-cadman-plaza-park",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Hopalong Andrew",
+      "venue": "Carroll Park (Baby class!)",
+      "address": "President St, Brooklyn, NY 11231",
+      "type": "Music / Movement",
+      "neighborhood": "Gowanus",
+      "age": "all ages",
+      "price": "$20/child (siblings $10)",
+      "registration": "Drop-in",
+      "sourceUrl": "https://hopalongandrew.tumblr.com/schedule",
+      "slots": [
+        {
+          "day": 5,
+          "start": "12:00",
+          "end": null
+        },
+        {
+          "day": 7,
+          "start": "10:00",
+          "end": null
+        }
+      ],
+      "description": "Weekly outdoor drop-in concert (baby class!), $20/family. Check Instagram Story Highlight 'Schedule' for cancellations (posted morning-of).",
+      "id": "11-hopalong-andrew-carroll-park-baby-class",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Alamo for All (Citypoint)",
+      "venue": "Alamo Drafthouse",
+      "address": "445 Albee Square West, Brooklyn, NY 11201",
+      "type": "Movies",
+      "neighborhood": "Downtown BK",
+      "age": "Birth – infant",
+      "price": "One movie ticket per adult",
+      "registration": "Yes",
+      "sourceUrl": "https://drafthouse.com/nyc",
+      "slots": [
+        {
+          "day": 2,
+          "start": "11:00",
+          "end": "14:00"
+        }
+      ],
+      "description": "Sensory-friendly movie program for young families and guests with special needs. Lights up, sound down, all ages welcome (including infants), talking/movement allowed. First Tuesday showings follow Alamo for All rules; movie times vary. Schedule may vary during holidays.",
+      "id": "12-alamo-for-all-citypoint-alamo-drafthouse",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Adults with Babies",
+      "venue": "Nitehawk Prospect Park",
+      "address": "188 Prospect Park W, Brooklyn, NY 11215",
+      "type": "Movies",
+      "neighborhood": "South Slope / Greenwood",
+      "age": "0m – 1 year",
+      "price": "Cost of adult admission",
+      "registration": "Yes",
+      "sourceUrl": "https://nitehawkcinema.com/prospectpark/",
+      "slots": [
+        {
+          "day": 2,
+          "start": "15:15",
+          "end": null
+        }
+      ],
+      "description": "First-run features every Tuesday afternoon with full food & beverage service, catered to parents with babies 1 year or younger. Infants in arms don't require a ticket; any child using a seat requires a ticket. Showtimes vary.",
+      "id": "13-adults-with-babies-nitehawk-prospect-park",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Mini-Musicians",
+      "venue": "Park Slope Performing Arts",
+      "address": "273 Prospect Park West, Unit 1, Brooklyn, NY 11215",
+      "type": "Music / Movement",
+      "neighborhood": "Windsor Terrace",
+      "age": "6+ months",
+      "price": "$20",
+      "registration": "Drop-in",
+      "sourceUrl": "",
+      "slots": [
+        {
+          "day": 2,
+          "start": "9:15",
+          "end": "9:45"
+        }
+      ],
+      "description": "Fun, interactive drop-in class with classic preschool songs, original children's music by Mr. Lincoln, rhythm games, and sing-alongs. Little ones and caregivers explore music together.",
+      "id": "14-mini-musicians-park-slope-performing-arts",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Postnatal: Parent + Baby",
+      "venue": "Brooklyn Flow",
+      "address": "198 5th Ave, Brooklyn, NY 11217",
+      "type": "Music / Movement",
+      "neighborhood": "North Slope",
+      "age": "6 weeks – crawlers",
+      "price": "$25",
+      "registration": "Drop-in",
+      "sourceUrl": "https://www.brooklynflow.com/",
+      "slots": [
+        {
+          "day": 3,
+          "start": "10:00",
+          "end": "11:00"
+        }
+      ],
+      "description": "Gentle yoga with baby-bonding exercises — infant massage, stretching, songs — to rebuild strength after childbirth and connect with your baby. Community of new parents. Mat included. Open to babies 6 weeks up to crawlers.",
+      "id": "15-postnatal-parent-baby-brooklyn-flow",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Baby Rhythm Makers",
+      "venue": "Ume Ume",
+      "address": "319 4th Avenue (@ 3rd Street), Brooklyn, NY 11215",
+      "type": "Music / Movement",
+      "neighborhood": "Center Slope",
+      "age": "0–12 months",
+      "price": "$25",
+      "registration": "Yes",
+      "sourceUrl": "https://www.umeumearts.com/drop-in-classes",
+      "slots": [
+        {
+          "day": 3,
+          "start": "12:30",
+          "end": "13:10"
+        },
+        {
+          "day": 5,
+          "start": "12:30",
+          "end": "13:10"
+        }
+      ],
+      "description": "Introductory class to rhythm, sound, and movement — babies explore music with their voices and rhythmic instruments.",
+      "id": "16-baby-rhythm-makers-ume-ume",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Toddler Time (Carroll Gardens Library)",
+      "venue": "St. Paul Episcopal Church",
+      "address": "199 Carroll St, Brooklyn, NY 11231",
+      "type": "Storytime",
+      "neighborhood": "BoCoCa",
+      "age": "18–36 months",
+      "price": "Free",
+      "registration": "No",
+      "sourceUrl": "https://www.bklynlibrary.org/calendar/list",
+      "slots": [
+        {
+          "day": 3,
+          "start": "10:30",
+          "end": "11:00"
+        }
+      ],
+      "description": "Off-site storytime while Carroll Gardens Library is renovated. For walking toddlers (18 mo–3 yr): age-appropriate books, songs, letters, numbers, movement. Enter at the gate on Carroll Street; stroller valet available. Not a drop-off program.",
+      "id": "17-toddler-time-carroll-gardens-library-st-paul-episcopal-ch",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Babies & Books (Carroll Gardens Library)",
+      "venue": "St. Paul Episcopal Church",
+      "address": "199 Carroll St, Brooklyn, NY 11231",
+      "type": "Storytime",
+      "neighborhood": "BoCoCa",
+      "age": "Infants – walking",
+      "price": "Free",
+      "registration": "No",
+      "sourceUrl": "https://www.bklynlibrary.org/calendar/list",
+      "slots": [
+        {
+          "day": 3,
+          "start": "11:15",
+          "end": "11:45"
+        }
+      ],
+      "description": "Lapsit storytime for infants not yet walking — songs, lapsits, rhymes, and books together. Walking toddlers should attend Toddler Time at 10:30am. Enter at the gate on Carroll Street.",
+      "id": "18-babies-books-carroll-gardens-library-st-paul-episcopal-ch",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Sing with Suzi (in the Park)",
+      "venue": "JJ Byrne Playground at the Old Stone House",
+      "address": "336 3rd Street, Brooklyn, NY 11215",
+      "type": "Music / Movement",
+      "neighborhood": "Center Slope",
+      "age": "0–6",
+      "price": "Free",
+      "registration": "No",
+      "sourceUrl": "https://www.parkslopeparents.com/",
+      "slots": [
+        {
+          "day": 4,
+          "start": "10:00",
+          "end": "11:00"
+        }
+      ],
+      "description": "Seasonal free family fun — giant bubbles, live music with Suzi Shelton & Friends, dancing. No reservations required. Bring a blanket. (Seasonal: runs select weeks in fall/spring — verify current dates.)",
+      "id": "19-sing-with-suzi-in-the-park-jj-byrne-playground-at-the-old",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "In My Toddler Era!",
+      "venue": "Private Picassos",
+      "address": "293 Grand Ave, Ground Floor, Brooklyn, NY 11238",
+      "type": "Open Play",
+      "neighborhood": "Clinton Hill",
+      "age": "1.5 – 3 years",
+      "price": "$10",
+      "registration": "Yes",
+      "sourceUrl": "https://www.privatepicassos.com/upcoming-classes-events",
+      "slots": [
+        {
+          "day": 4,
+          "start": "10:00",
+          "end": "12:00"
+        }
+      ],
+      "description": "Weekly two-hour toddler play group: mini ball pit, sensory bins, wood blocks, Duplos, magna tiles, coloring stations, and books.",
+      "id": "20-in-my-toddler-era-private-picassos",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Stroller Walk",
+      "venue": "Prospect Park Audubon Center",
+      "address": "101 East Dr, Brooklyn, NY 11225",
+      "type": "Outdoor / Nature",
+      "neighborhood": "Prospect Heights",
+      "age": "Children in strollers",
+      "price": "Free",
+      "registration": "Yes",
+      "sourceUrl": "https://www.prospectpark.org/events/",
+      "slots": [
+        {
+          "day": 4,
+          "start": "10:00",
+          "end": "11:00"
+        }
+      ],
+      "description": "Leisurely naturalist-led stroll along Prospect Park's waterways with a Prospect Park Alliance naturalist. Leaves promptly at 10:00am from the Audubon Center.",
+      "id": "21-stroller-walk-prospect-park-audubon-center",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Brooklyn Children's Museum — Free Thursdays",
+      "venue": "Brooklyn Children's Museum",
+      "address": "145 Brooklyn Avenue, Brooklyn, NY 11213",
+      "type": "Open Play",
+      "neighborhood": "Crown Heights",
+      "age": "all ages",
+      "price": "Free",
+      "registration": "Reserve online in advance",
+      "sourceUrl": "https://www.brooklynkids.org/",
+      "slots": [
+        {
+          "day": 4,
+          "start": "14:00",
+          "end": "17:00"
+        }
+      ],
+      "description": "Community Access Thursdays — free admission every Thursday 2–5pm, courtesy of Amazon. Tickets can be reserved online in advance or at BCM day-of. Group visits restricted during this time.",
+      "id": "22-brooklyn-children-s-museum-free-thursdays-brooklyn-childr",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Open Hours at BBP Education Center",
+      "venue": "Brooklyn Bridge Park Education Center",
+      "address": "99 Plymouth Street, Dumbo, Brooklyn",
+      "type": "Outdoor / Nature",
+      "neighborhood": "Dumbo",
+      "age": "all ages",
+      "price": "Free",
+      "registration": "No",
+      "sourceUrl": "https://brooklynbridgepark.org/events/",
+      "slots": [
+        {
+          "day": 4,
+          "start": "15:00",
+          "end": "17:00"
+        },
+        {
+          "day": 5,
+          "start": "15:00",
+          "end": "17:00"
+        },
+        {
+          "day": 6,
+          "start": "13:00",
+          "end": "17:00"
+        },
+        {
+          "day": 7,
+          "start": "13:00",
+          "end": "17:00"
+        }
+      ],
+      "description": "Monthly educational themes, a 250-gallon aquarium of East River critters, a 10' scale model of the park, crafts, and a reading corner. Self-led investigation with guidance from expert educators.",
+      "id": "23-open-hours-at-bbp-education-center-brooklyn-bridge-park-e",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Kids Create",
+      "venue": "Pacific Branch Library",
+      "address": "25 Fourth Ave. at Pacific St., Brooklyn, NY 11217",
+      "type": "Arts / Crafts",
+      "neighborhood": "North Slope",
+      "age": "4 – 12 years",
+      "price": "Free",
+      "registration": "No",
+      "sourceUrl": "https://www.bklynlibrary.org/calendar/list",
+      "slots": [
+        {
+          "day": 4,
+          "start": "16:00",
+          "end": "17:00"
+        }
+      ],
+      "description": "Come make something at Pacific Branch — collages, painting, coloring, drawing, clay, and more. Designed for ages 4–12.",
+      "id": "24-kids-create-pacific-branch-library",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Puppet Show",
+      "venue": "Puppetworks",
+      "address": "338 6th Avenue (at 4th Street), Brooklyn, NY 11215",
+      "type": "Storytime",
+      "neighborhood": "Center Slope",
+      "age": "2y+ / 3y+",
+      "price": "$11/child, $12/adult",
+      "registration": "Reserve or walk-in",
+      "sourceUrl": "https://www.puppetworks.org/",
+      "slots": [
+        {
+          "day": 6,
+          "start": "12:30",
+          "end": "13:25"
+        },
+        {
+          "day": 6,
+          "start": "14:30",
+          "end": "15:25"
+        },
+        {
+          "day": 7,
+          "start": "12:30",
+          "end": "13:25"
+        },
+        {
+          "day": 7,
+          "start": "14:30",
+          "end": "15:25"
+        }
+      ],
+      "description": "Marionette puppet shows (rotate frequently). Reservations suggested: puppetworksinfo@gmail.com; held until 15 min before showtime. No strollers inside the theatre (park on the camera-monitored patio).",
+      "id": "25-puppet-show-puppetworks",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    },
+    {
+      "name": "Children's Event",
+      "venue": "Dekalb Market Hall",
+      "address": "445 Albee Square West, Brooklyn, NY 11201",
+      "type": "Music / Movement",
+      "neighborhood": "Downtown BK",
+      "age": "All kids",
+      "price": "Free",
+      "registration": "No",
+      "sourceUrl": "https://www.dekalbmarkethall.com/",
+      "slots": [
+        {
+          "day": 6,
+          "start": "10:00",
+          "end": "12:00"
+        },
+        {
+          "day": 7,
+          "start": "10:00",
+          "end": "12:00"
+        }
+      ],
+      "description": "Every Saturday & Sunday 10am–12pm: balloon animals, magic shows, face painting, and more. All free! Bring the kids for weekend fun.",
+      "id": "26-children-s-event-dekalb-market-hall",
+      "lastVerified": "2025-05-01",
+      "source": "sheet",
+      "archived": false
+    }
+  ]
+};
+
+        // ============ HELPERS ============
+        const DAY_NAMES = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        const DAY_FULL = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        // JS getDay(): 0=Sun..6=Sat  ->  our 1=Mon..7=Sun
+        const jsDayToOurs = (d) => (d === 0 ? 7 : d);
+
+        const TYPE_STYLE = {
+            'Music / Movement': { bg: 'bg-violet-100', text: 'text-violet-700', dot: 'bg-violet-500', ring: 'ring-violet-200', bar: '#8b5cf6' },
+            'Storytime':        { bg: 'bg-amber-100',  text: 'text-amber-700',  dot: 'bg-amber-500',  ring: 'ring-amber-200',  bar: '#f59e0b' },
+            'Open Play':        { bg: 'bg-emerald-100',text: 'text-emerald-700',dot: 'bg-emerald-500',ring: 'ring-emerald-200',bar: '#10b981' },
+            'Arts / Crafts':    { bg: 'bg-pink-100',   text: 'text-pink-700',   dot: 'bg-pink-500',   ring: 'ring-pink-200',   bar: '#ec4899' },
+            'Outdoor / Nature': { bg: 'bg-teal-100',   text: 'text-teal-700',   dot: 'bg-teal-500',   ring: 'ring-teal-200',   bar: '#14b8a6' },
+            'Movies':           { bg: 'bg-indigo-100', text: 'text-indigo-700', dot: 'bg-indigo-500', ring: 'ring-indigo-200', bar: '#6366f1' },
+        };
+        const typeStyle = (t) => TYPE_STYLE[t] || { bg: 'bg-slate-100', text: 'text-slate-600', dot: 'bg-slate-400', ring: 'ring-slate-200', bar: '#94a3b8' };
+
+        const fmtTime = (t) => {
+            if (!t) return '';
+            const [hRaw, mRaw] = t.split(':');
+            let h = parseInt(hRaw, 10); const m = mRaw || '00';
+            const ap = h >= 12 ? 'pm' : 'am';
+            h = h % 12; if (h === 0) h = 12;
+            return m === '00' ? `${h}${ap}` : `${h}:${m}${ap}`;
+        };
+        const slotTimeLabel = (s) => s.end ? `${fmtTime(s.start)}–${fmtTime(s.end)}` : `${fmtTime(s.start)}`;
+        const startMinutes = (s) => { const [h, m] = (s.start || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
+
+        const todayStr = () => { const d = new Date(); return d.toISOString().slice(0, 10); };
+        const daysSince = (iso) => {
+            if (!iso) return 9999;
+            const then = new Date(iso + 'T00:00:00'); const now = new Date();
+            return Math.floor((now - then) / 86400000);
+        };
+        const isFree = (price) => /free/i.test(price || '') || (price || '').trim() === '$0' || (price || '').trim() === '';
+
+        // rough age parser -> months range, for filtering. Returns [minMo, maxMo] or null.
+        const parseAge = (age) => {
+            const s = (age || '').toLowerCase();
+            if (/all ages|all kids/.test(s)) return [0, 216];
+            let min = null, max = null;
+            const yr = [...s.matchAll(/(\d+(?:\.\d+)?)\s*(?:-|–|to)?\s*(?:y|yr|year)/g)];
+            const moM = [...s.matchAll(/(\d+)\s*(?:-|–|to)?\s*(?:m|mo|month|week)/g)];
+            const range = s.match(/(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)/);
+            if (range) { min = parseFloat(range[1]); max = parseFloat(range[2]);
+                if (/month|mo\b|week/.test(s) && !/year|yr|y\b/.test(s)) { return [min, max]; }
+                return [min * 12, max * 12];
+            }
+            if (/birth|infant|newborn|0m|babies|baby|lapsit|crawler/.test(s)) { min = 0; }
+            if (/walking|toddler/.test(s) && min === null) { min = 10; }
+            if (min === null && yr.length) min = parseFloat(yr[0][1]) * 12;
+            if (min === null && moM.length) min = parseFloat(moM[0][1]);
+            if (min === null) min = 0;
+            if (max === null) max = 216;
+            return [min, max];
+        };
+
+        // ============ CLOUD STATE ============
+        // All data lives in Realtime Database under DB_ROOT:
+        //   activities/<id>  — the catalog (seeded once from SEED_DATA), editable & shared
+        //   favorites/<id>   — shared favorites (Taly + Doug)
+        //   hidden/<id>      — hidden activities
+        //   notes/<id>       — shared notes
+        // localStorage (LS_CACHE) keeps an offline mirror for instant first paint.
+
+        // ============ AUTH GATE ============
+        function SignIn({ error }) {
+            const signIn = () => {
+                const provider = new firebase.auth.GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                auth.signInWithPopup(provider).catch(e => {
+                    if (e.code === 'auth/popup-blocked') auth.signInWithRedirect(provider);
+                });
+            };
+            return (
+                <div className="min-h-screen flex items-center justify-center p-6">
+                    <div className="max-w-sm w-full text-center">
+                        <div className="text-6xl mb-4">🧸</div>
+                        <h1 className="text-2xl font-bold text-slate-800">Bo Activities</h1>
+                        <p className="text-slate-500 mt-2 mb-8 text-sm">Brooklyn baby & toddler activities — schedules, calendar, and recheck.</p>
+                        <button onClick={signIn} className="w-full py-3 rounded-xl bg-violet-600 text-white font-semibold hover:bg-violet-700 transition shadow-sm">
+                            Sign in with Google
+                        </button>
+                        {error && <p className="text-red-500 text-sm mt-4">{error}</p>}
+                        <p className="text-slate-300 text-xs mt-10">{APP_VERSION}</p>
+                    </div>
+                </div>
+            );
+        }
+
+        // ============ SHARED SMALL UI ============
+        const Chip = ({ active, onClick, children, color }) => (
+            <button onClick={onClick}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition border ${
+                    active ? (color || 'bg-violet-600 text-white border-violet-600') : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}`}>
+                {children}
+            </button>
+        );
+
+        function StaleBadge({ lastVerified }) {
+            const d = daysSince(lastVerified);
+            let cls = 'bg-emerald-50 text-emerald-600', label = 'Verified';
+            if (d >= STALE_DAYS * 3) { cls = 'bg-red-50 text-red-600'; label = 'Check now'; }
+            else if (d >= STALE_DAYS) { cls = 'bg-amber-50 text-amber-700'; label = 'May be stale'; }
+            const ago = d >= 9999 ? 'never checked' : d === 0 ? 'today' : d === 1 ? '1 day ago' : d < 60 ? `${d} days ago` : `${Math.round(d/30)} mo ago`;
+            return <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${cls}`} title={`Last verified ${lastVerified || 'never'}`}>● {label} · {ago}</span>;
+        }
+
+        // ============ ACTIVITY CARD ============
+        function ActivityCard({ act, fav, note, onToggleFav, onVerify, onRecheck, onNote, onHide, onExpand, expanded }) {
+            const ts = typeStyle(act.type);
+            const slots = [...(act.slots || [])].sort((a, b) => a.day - b.day || startMinutes(a) - startMinutes(b));
+            return (
+                <div className={`bg-white rounded-2xl border border-slate-100 shadow-sm p-4 fadeIn ${act._stale ? 'ring-1 ring-amber-200' : ''}`}>
+                    <div className="flex items-start gap-3">
+                        <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${ts.bg} ${ts.text}`}>
+                                    <span className={`w-1.5 h-1.5 rounded-full ${ts.dot}`}></span>{act.type || 'Other'}
+                                </span>
+                                {isFree(act.price) && <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-green-100 text-green-700">Free</span>}
+                                {act.source === 'manual' && <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">yours</span>}
+                            </div>
+                            <h3 className="font-bold text-slate-800 mt-1.5 leading-tight">{act.name}</h3>
+                            <p className="text-sm text-slate-500">{act.venue} · {act.neighborhood}</p>
+                        </div>
+                        <button onClick={onToggleFav} className="shrink-0 text-2xl leading-none" title="Favorite">
+                            {fav ? '❤️' : '🤍'}
+                        </button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 mt-3">
+                        {slots.map((s, i) => (
+                            <span key={i} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium bg-slate-50 text-slate-600 border border-slate-100">
+                                <span className="font-semibold text-slate-700">{DAY_NAMES[s.day]}</span> {slotTimeLabel(s)}
+                            </span>
+                        ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 text-xs text-slate-500">
+                        <span>👶 {act.age}</span>
+                        <span>💵 {act.price}</span>
+                        {act.registration && <span>📝 {act.registration}</span>}
+                    </div>
+
+                    <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-50">
+                        <StaleBadge lastVerified={act.lastVerified} />
+                        <button onClick={onExpand} className="text-xs font-medium text-violet-600 hover:text-violet-700">
+                            {expanded ? 'Less ▲' : 'Details ▾'}
+                        </button>
+                    </div>
+
+                    {expanded && (
+                        <div className="mt-3 pt-3 border-t border-slate-50 space-y-3 fadeIn">
+                            <p className="text-xs text-slate-400">{act.address}</p>
+                            {act.description && <p className="text-sm text-slate-600 leading-relaxed max-h-40 overflow-auto no-scrollbar">{act.description}</p>}
+                            <textarea value={note || ''} onChange={e => onNote(e.target.value)} placeholder="Your notes (private)…"
+                                className="w-full text-sm border border-slate-200 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-violet-200" rows={2} />
+                            <div className="flex flex-wrap gap-2">
+                                {act.sourceUrl
+                                    ? <a href={act.sourceUrl} target="_blank" rel="noopener" onClick={onRecheck}
+                                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 text-white hover:bg-violet-700">↗ Open source & recheck</a>
+                                    : <span className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-400">no source link</span>}
+                                <button onClick={onVerify} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">✓ Mark verified today</button>
+                                <button onClick={onHide} className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-50 text-slate-500 hover:bg-slate-100">Hide</button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // ============ WEEK VIEW ============
+        function WeekView({ occByDay, cardProps }) {
+            const todayOurs = jsDayToOurs(new Date().getDay());
+            const [mobileDay, setMobileDay] = useState(todayOurs);
+            return (
+                <div>
+                    {/* mobile day picker */}
+                    <div className="md:hidden flex gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2">
+                        {[1,2,3,4,5,6,7].map(d => (
+                            <button key={d} onClick={() => setMobileDay(d)}
+                                className={`flex-1 min-w-[44px] py-2 rounded-xl text-xs font-semibold transition ${mobileDay===d ? 'bg-violet-600 text-white' : 'bg-white text-slate-500 border border-slate-200'}`}>
+                                {DAY_NAMES[d]}{d===todayOurs && <span className="block text-[9px] font-normal opacity-80">today</span>}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="md:hidden">
+                        <DayColumn day={mobileDay} occ={occByDay[mobileDay]} cardProps={cardProps} isToday={mobileDay===todayOurs} full />
+                    </div>
+                    {/* desktop 7-col grid */}
+                    <div className="hidden md:grid grid-cols-7 gap-2">
+                        {[1,2,3,4,5,6,7].map(d => (
+                            <div key={d} className={`rounded-xl p-2 ${d===todayOurs ? 'bg-violet-50' : 'bg-white/50'}`}>
+                                <div className={`text-center text-xs font-bold mb-2 ${d===todayOurs ? 'text-violet-700' : 'text-slate-400'}`}>{DAY_NAMES[d]}</div>
+                                <DayColumn day={d} occ={occByDay[d]} cardProps={cardProps} isToday={d===todayOurs} />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        function DayColumn({ day, occ, cardProps, isToday, full }) {
+            const items = (occ || []).slice().sort((a, b) => startMinutes(a.slot) - startMinutes(b.slot));
+            if (!items.length) return <p className="text-center text-xs text-slate-300 py-4">—</p>;
+            return (
+                <div className="space-y-1.5">
+                    {items.map((it, i) => {
+                        const ts = typeStyle(it.act.type);
+                        return (
+                            <button key={i} onClick={() => cardProps.onOpen(it.act)}
+                                className="w-full text-left rounded-lg p-2 border border-slate-100 bg-white hover:shadow-sm transition"
+                                style={{ borderLeft: `3px solid ${ts.bar}` }}>
+                                <div className="text-[11px] font-bold text-slate-700">{slotTimeLabel(it.slot)}</div>
+                                <div className={`${full ? 'text-sm' : 'text-[11px]'} font-medium text-slate-800 leading-tight`}>{it.act.name}</div>
+                                <div className="text-[10px] text-slate-400 truncate">{it.act.venue}</div>
+                                {cardProps.favSet[it.act.id] && <span className="text-[10px]">❤️</span>}
+                            </button>
+                        );
+                    })}
+                </div>
+            );
+        }
+
+        // ============ MONTH VIEW ============
+        function MonthView({ occByDay, cardProps }) {
+            const [offset, setOffset] = useState(0);
+            const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() + offset);
+            const year = base.getFullYear(), month = base.getMonth();
+            const monthName = base.toLocaleString('default', { month: 'long', year: 'numeric' });
+            const firstDow = jsDayToOurs(new Date(year, month, 1).getDay()); // 1..7 (Mon..Sun)
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayISO = todayStr();
+            const [selected, setSelected] = useState(null);
+
+            const cells = [];
+            for (let i = 1; i < firstDow; i++) cells.push(null);
+            for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+            const selISO = selected ? `${year}-${String(month+1).padStart(2,'0')}-${String(selected).padStart(2,'0')}` : null;
+            const selDayOurs = selected ? jsDayToOurs(new Date(year, month, selected).getDay()) : null;
+
+            return (
+                <div>
+                    <div className="flex items-center justify-between mb-3">
+                        <button onClick={() => { setOffset(o => o-1); setSelected(null); }} className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 text-sm">‹</button>
+                        <h2 className="font-bold text-slate-700">{monthName}</h2>
+                        <button onClick={() => { setOffset(o => o+1); setSelected(null); }} className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 text-sm">›</button>
+                    </div>
+                    <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-1">
+                        {['M','T','W','T','F','S','S'].map((d,i) => <div key={i}>{d}</div>)}
+                    </div>
+                    <div className="grid grid-cols-7 gap-1">
+                        {cells.map((d, i) => {
+                            if (d === null) return <div key={i} />;
+                            const dayOurs = jsDayToOurs(new Date(year, month, d).getDay());
+                            const items = occByDay[dayOurs] || [];
+                            const iso = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                            const isToday = iso === todayISO;
+                            const types = [...new Set(items.map(it => it.act.type))].slice(0, 4);
+                            return (
+                                <button key={i} onClick={() => setSelected(d)}
+                                    className={`aspect-square rounded-lg p-1 flex flex-col items-center justify-start text-xs border transition ${
+                                        selected===d ? 'border-violet-400 bg-violet-50' : isToday ? 'border-violet-200 bg-white' : 'border-transparent bg-white hover:bg-slate-50'}`}>
+                                    <span className={`${isToday ? 'bg-violet-600 text-white rounded-full w-5 h-5 flex items-center justify-center' : 'text-slate-600'} font-semibold`}>{d}</span>
+                                    <div className="flex flex-wrap gap-0.5 justify-center mt-0.5">
+                                        {types.map((t, j) => <span key={j} className={`w-1.5 h-1.5 rounded-full ${typeStyle(t).dot}`}></span>)}
+                                    </div>
+                                    {items.length > 0 && <span className="text-[9px] text-slate-400 mt-auto">{items.length}</span>}
+                                </button>
+                            );
+                        })}
+                    </div>
+                    {selected && (
+                        <div className="mt-4 fadeIn">
+                            <h3 className="font-bold text-slate-700 text-sm mb-2">{DAY_FULL[selDayOurs]}, {monthName.split(' ')[0]} {selected}</h3>
+                            <DayColumn day={selDayOurs} occ={occByDay[selDayOurs]} cardProps={cardProps} full />
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // ============ ADD / EDIT MODAL (manual activities) ============
+        function AddModal({ onClose, onSave }) {
+            const [f, setF] = useState({ name: '', venue: '', neighborhood: '', type: 'Music / Movement', age: 'all ages', price: '', registration: '', address: '', sourceUrl: '', description: '', day: 1, start: '10:00', end: '' });
+            const upd = (k, v) => setF(s => ({ ...s, [k]: v }));
+            const save = () => {
+                if (!f.name.trim()) return;
+                onSave({
+                    id: 'manual-' + Date.now(), name: f.name, venue: f.venue, neighborhood: f.neighborhood, type: f.type,
+                    age: f.age, price: f.price, registration: f.registration, address: f.address, sourceUrl: f.sourceUrl,
+                    description: f.description, slots: [{ day: Number(f.day), start: f.start, end: f.end || null }],
+                    lastVerified: todayStr(), source: 'manual', archived: false,
+                });
+            };
+            const inp = "w-full text-sm border border-slate-200 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-violet-200";
+            return (
+                <div className="fixed inset-0 bg-black/40 flex items-end md:items-center justify-center z-50 p-0 md:p-6" onClick={onClose}>
+                    <div className="bg-white rounded-t-3xl md:rounded-2xl w-full max-w-md p-5 max-h-[90vh] overflow-auto" onClick={e => e.stopPropagation()}>
+                        <h2 className="font-bold text-lg text-slate-800 mb-3">Add an activity</h2>
+                        <div className="space-y-2">
+                            <input className={inp} placeholder="Activity name *" value={f.name} onChange={e => upd('name', e.target.value)} />
+                            <input className={inp} placeholder="Venue" value={f.venue} onChange={e => upd('venue', e.target.value)} />
+                            <input className={inp} placeholder="Address" value={f.address} onChange={e => upd('address', e.target.value)} />
+                            <div className="grid grid-cols-2 gap-2">
+                                <select className={inp} value={f.type} onChange={e => upd('type', e.target.value)}>
+                                    {Object.keys(TYPE_STYLE).map(t => <option key={t}>{t}</option>)}
+                                </select>
+                                <input className={inp} placeholder="Neighborhood" value={f.neighborhood} onChange={e => upd('neighborhood', e.target.value)} />
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                                <input className={inp} placeholder="Age range" value={f.age} onChange={e => upd('age', e.target.value)} />
+                                <input className={inp} placeholder="Price" value={f.price} onChange={e => upd('price', e.target.value)} />
+                            </div>
+                            <input className={inp} placeholder="Registration" value={f.registration} onChange={e => upd('registration', e.target.value)} />
+                            <div className="grid grid-cols-3 gap-2">
+                                <select className={inp} value={f.day} onChange={e => upd('day', e.target.value)}>
+                                    {[1,2,3,4,5,6,7].map(d => <option key={d} value={d}>{DAY_FULL[d]}</option>)}
+                                </select>
+                                <input className={inp} placeholder="Start" value={f.start} onChange={e => upd('start', e.target.value)} />
+                                <input className={inp} placeholder="End" value={f.end} onChange={e => upd('end', e.target.value)} />
+                            </div>
+                            <p className="text-[11px] text-slate-400">Times as 24h, e.g. 10:30 or 14:00.</p>
+                            <input className={inp} placeholder="Source URL (for recheck)" value={f.sourceUrl} onChange={e => upd('sourceUrl', e.target.value)} />
+                            <textarea className={inp} placeholder="Description" rows={2} value={f.description} onChange={e => upd('description', e.target.value)} />
+                        </div>
+                        <div className="flex gap-2 mt-4">
+                            <button onClick={onClose} className="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold">Cancel</button>
+                            <button onClick={save} className="flex-1 py-2.5 rounded-xl bg-violet-600 text-white font-semibold">Add</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // ============ MAIN APP ============
+        function App() {
+            const [authState, setAuthState] = useState('loading'); // loading | in | denied
+            const [user, setUser] = useState(null);
+            const [authError, setAuthError] = useState('');
+
+            const [remote, setRemote] = useState(() => { try { return JSON.parse(localStorage.getItem(LS_CACHE)) || null; } catch { return null; } });
+            const [synced, setSynced] = useState(false);
+            const [syncErr, setSyncErr] = useState('');
+            const seededRef = useRef(false);
+
+            const [view, setView] = useState('list');   // list | week | month
+            const [q, setQ] = useState('');
+            const [fType, setFType] = useState('All');
+            const [fHood, setFHood] = useState('All');
+            const [fDay, setFDay] = useState(0);         // 0 = all
+            const [fFree, setFFree] = useState(false);
+            const [fFav, setFFav] = useState(false);
+            const [fStale, setFStale] = useState(false);
+            const [showFilters, setShowFilters] = useState(false);
+            const [expanded, setExpanded] = useState({});
+            const [openId, setOpenId] = useState(null);
+            const [showAdd, setShowAdd] = useState(false);
+            const [showHidden, setShowHidden] = useState(false);
+            const [menuOpen, setMenuOpen] = useState(false);
+
+            // auth
+            useEffect(() => {
+                auth.getRedirectResult().catch(() => {});
+                const unsub = auth.onAuthStateChanged(u => {
+                    if (u && ALLOWED_EMAILS.includes((u.email || '').toLowerCase())) { setUser(u); setAuthState('in'); }
+                    else if (u) { setAuthError(`${u.email} isn't on the allow-list.`); auth.signOut(); setAuthState('denied'); }
+                    else { setAuthState('denied'); }
+                });
+                return unsub;
+            }, []);
+
+            // subscribe to the cloud database once signed in; seed it from SEED_DATA if empty
+            useEffect(() => {
+                if (authState !== 'in') return;
+                const ref = db.ref(DB_ROOT);
+                const handler = ref.on('value', snap => {
+                    const val = snap.val() || {};
+                    setRemote(val);
+                    setSynced(true);
+                    try { localStorage.setItem(LS_CACHE, JSON.stringify(val)); } catch {}
+                    if (!val.activities && !seededRef.current) {
+                        seededRef.current = true;
+                        const acts = {};
+                        (SEED_DATA && SEED_DATA.activities || []).forEach(a => { acts[a.id] = a; });
+                        ref.child('activities').update(acts);
+                        if (SEED_DATA && SEED_DATA.meta) ref.child('meta').update(SEED_DATA.meta);
+                    }
+                }, err => { setSyncErr(err.message || 'sync error'); setSynced(true); });
+                return () => ref.off('value', handler);
+            }, [authState]);
+
+            const root = db.ref(DB_ROOT);
+            const toggleFav = (id) => { const r = root.child('favorites/' + id); (remote && remote.favorites && remote.favorites[id]) ? r.remove() : r.set(true); };
+            const verify = (id) => root.child('activities/' + id + '/lastVerified').set(todayStr());
+            const setNote = (id, v) => root.child('notes/' + id).set(v || null);
+            const recheck = (id) => root.child('activities/' + id + '/lastChecked').set(todayStr());
+            const hide = (id) => root.child('hidden/' + id).set(true);
+            const unhide = (id) => root.child('hidden/' + id).remove();
+            const addCustom = (a) => { root.child('activities/' + a.id).set(a); setShowAdd(false); };
+
+            const favorites = (remote && remote.favorites) || {};
+            const hidden = (remote && remote.hidden) || {};
+            const notes = (remote && remote.notes) || {};
+
+            const activities = useMemo(() => {
+                const src = (remote && remote.activities) ? Object.values(remote.activities)
+                          : (SEED_DATA && SEED_DATA.activities) ? SEED_DATA.activities : [];
+                return src.map(a => ({ ...a, _stale: daysSince(a.lastVerified) >= STALE_DAYS }));
+            }, [remote]);
+
+            const hoods = useMemo(() => ['All', ...[...new Set(activities.map(a => a.neighborhood).filter(Boolean))].sort()], [activities]);
+            const types = useMemo(() => ['All', ...Object.keys(TYPE_STYLE).filter(t => activities.some(a => a.type === t))], [activities]);
+
+            const matches = useCallback((a) => {
+                if (!showHidden && hidden[a.id]) return false;
+                if (showHidden && !hidden[a.id]) return false;
+                if (fType !== 'All' && a.type !== fType) return false;
+                if (fHood !== 'All' && a.neighborhood !== fHood) return false;
+                if (fFree && !isFree(a.price)) return false;
+                if (fFav && !favorites[a.id]) return false;
+                if (fStale && !a._stale) return false;
+                if (fDay && !(a.slots || []).some(s => s.day === fDay)) return false;
+                if (q) {
+                    const hay = `${a.name} ${a.venue} ${a.neighborhood} ${a.type} ${a.age} ${a.description || ''}`.toLowerCase();
+                    if (!hay.includes(q.toLowerCase())) return false;
+                }
+                return true;
+            }, [fType, fHood, fFree, fFav, fStale, fDay, q, hidden, favorites, showHidden]);
+
+            const filtered = useMemo(() => activities.filter(matches), [activities, matches]);
+
+            // occurrences by day for calendar views (respect filters except fDay)
+            const occByDay = useMemo(() => {
+                const by = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
+                activities.forEach(a => {
+                    if (!showHidden && hidden[a.id]) return;
+                    if (fType !== 'All' && a.type !== fType) return;
+                    if (fHood !== 'All' && a.neighborhood !== fHood) return;
+                    if (fFree && !isFree(a.price)) return;
+                    if (fFav && !favorites[a.id]) return;
+                    if (fStale && !a._stale) return;
+                    if (q) { const hay = `${a.name} ${a.venue} ${a.neighborhood} ${a.type}`.toLowerCase(); if (!hay.includes(q.toLowerCase())) return; }
+                    (a.slots || []).forEach(s => { if (by[s.day]) by[s.day].push({ act: a, slot: s }); });
+                });
+                return by;
+            }, [activities, fType, fHood, fFree, fFav, fStale, q, hidden, favorites, showHidden]);
+
+            const staleCount = useMemo(() => activities.filter(a => a._stale && !hidden[a.id]).length, [activities, hidden]);
+            const activeFilters = (fType!=='All'?1:0)+(fHood!=='All'?1:0)+(fDay?1:0)+(fFree?1:0)+(fFav?1:0)+(fStale?1:0);
+
+            const cardProps = { onOpen: (a) => setOpenId(a.id), favSet: favorites };
+            const openAct = openId ? activities.find(a => a.id === openId) : null;
+
+            if (authState === 'loading') return <div className="min-h-screen flex items-center justify-center text-slate-400">Loading…</div>;
+            if (authState !== 'in') return <SignIn error={authError} />;
+            if (!synced && !remote) return <div className="min-h-screen flex items-center justify-center text-slate-400">Syncing…</div>;
+
+            const exportData = () => {
+                const merged = activities.map(({ _stale, ...a }) => a);
+                const out = { meta: { ...((remote && remote.meta) || {}), exported: todayStr() }, activities: merged };
+                const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob); const a = document.createElement('a');
+                a.href = url; a.download = 'data.json'; a.click(); URL.revokeObjectURL(url);
+            };
+
+            return (
+                <div className="min-h-screen max-w-5xl mx-auto pb-24">
+                    {/* Header */}
+                    <div className="sticky top-0 z-30 bg-slate-50/90 backdrop-blur border-b border-slate-100">
+                        <div className="px-4 pt-3 pb-2 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <span className="text-2xl">🧸</span>
+                                <div>
+                                    <h1 className="font-bold text-slate-800 leading-none">Bo Activities</h1>
+                                    <p className="text-[11px] text-slate-400 leading-none mt-0.5">{filtered.length} shown · {activities.length} total</p>
+                                </div>
+                            </div>
+                            <div className="relative">
+                                <button onClick={() => setMenuOpen(m => !m)} className="w-9 h-9 rounded-full bg-violet-100 text-violet-700 font-bold text-sm">
+                                    {(EMAIL_TO_NAME[(user.email||'').toLowerCase()] || 'U')[0]}
+                                </button>
+                                {menuOpen && (
+                                    <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-slate-100 py-1 z-40 text-sm">
+                                        <div className="px-3 py-2 text-xs text-slate-400 border-b border-slate-50">{user.email}</div>
+                                        <button onClick={() => { setShowHidden(h => !h); setMenuOpen(false); }} className="w-full text-left px-3 py-2 hover:bg-slate-50">{showHidden ? '← Back to active' : `Hidden (${Object.keys(hidden).length})`}</button>
+                                        <button onClick={() => { exportData(); setMenuOpen(false); }} className="w-full text-left px-3 py-2 hover:bg-slate-50">Export data.json</button>
+                                        <div className="px-3 py-2 text-slate-400 text-xs">{APP_VERSION} · {syncErr ? '⚠ ' + syncErr : synced ? '☁ synced' : 'offline'}</div>
+                                        <button onClick={() => auth.signOut()} className="w-full text-left px-3 py-2 hover:bg-slate-50 text-red-500">Sign out</button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* View toggle + search */}
+                        <div className="px-4 pb-2 flex items-center gap-2">
+                            <div className="flex bg-white rounded-xl border border-slate-200 p-0.5">
+                                {[['list','List'],['week','Week'],['month','Month']].map(([v,l]) => (
+                                    <button key={v} onClick={() => setView(v)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${view===v ? 'bg-violet-600 text-white' : 'text-slate-500'}`}>{l}</button>
+                                ))}
+                            </div>
+                            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search…"
+                                className="flex-1 text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-200 bg-white" />
+                            <button onClick={() => setShowFilters(s => !s)} className={`relative px-3 py-2 rounded-xl text-xs font-semibold border ${activeFilters ? 'bg-violet-600 text-white border-violet-600' : 'bg-white text-slate-500 border-slate-200'}`}>
+                                Filters{activeFilters ? ` · ${activeFilters}` : ''}
+                            </button>
+                        </div>
+
+                        {/* Filter drawer */}
+                        {showFilters && (
+                            <div className="px-4 pb-3 space-y-2 fadeIn border-t border-slate-100 pt-2">
+                                <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+                                    <Chip active={fDay===0} onClick={() => setFDay(0)}>Any day</Chip>
+                                    {[1,2,3,4,5,6,7].map(d => <Chip key={d} active={fDay===d} onClick={() => setFDay(fDay===d?0:d)}>{DAY_NAMES[d]}</Chip>)}
+                                </div>
+                                <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+                                    {types.map(t => <Chip key={t} active={fType===t} onClick={() => setFType(t)} color={t!=='All'?`${typeStyle(t).bg} ${typeStyle(t).text} border-transparent`:''}>{t}</Chip>)}
+                                </div>
+                                <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+                                    {hoods.map(h => <Chip key={h} active={fHood===h} onClick={() => setFHood(h)}>{h}</Chip>)}
+                                </div>
+                                <div className="flex gap-1.5 flex-wrap">
+                                    <Chip active={fFree} onClick={() => setFFree(f=>!f)} color="bg-green-600 text-white border-green-600">Free only</Chip>
+                                    <Chip active={fFav} onClick={() => setFFav(f=>!f)} color="bg-pink-500 text-white border-pink-500">❤️ Favorites</Chip>
+                                    <Chip active={fStale} onClick={() => setFStale(f=>!f)} color="bg-amber-500 text-white border-amber-500">Needs recheck</Chip>
+                                    {activeFilters>0 && <Chip active={false} onClick={() => { setFType('All'); setFHood('All'); setFDay(0); setFFree(false); setFFav(false); setFStale(false); }}>Clear all</Chip>}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Recheck banner */}
+                    {staleCount > 0 && !showHidden && (
+                        <div className="mx-4 mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 flex items-center gap-3 fadeIn">
+                            <span className="text-xl">🔄</span>
+                            <div className="flex-1 text-sm text-amber-800">
+                                <b>{staleCount}</b> {staleCount===1?'activity':'activities'} may have shifted since last checked.
+                                <span className="hidden sm:inline"> The weekly auto-recheck watches the source sites; tap one to verify now.</span>
+                            </div>
+                            <button onClick={() => { setFStale(true); setShowFilters(true); setView('list'); }} className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-semibold">Review</button>
+                        </div>
+                    )}
+
+                    {showHidden && (
+                        <div className="mx-4 mt-3 rounded-xl bg-slate-100 p-2 text-center text-xs text-slate-500">Showing hidden activities · tap Unhide to restore</div>
+                    )}
+
+                    {/* Body */}
+                    <div className="px-4 mt-3">
+                        {view === 'list' && (
+                            filtered.length === 0
+                                ? <p className="text-center text-slate-400 py-16 text-sm">No activities match. Try clearing filters.</p>
+                                : <div className="grid sm:grid-cols-2 gap-3">
+                                    {filtered.slice().sort((a,b) => (a.slots[0]?.day||9)-(b.slots[0]?.day||9) || startMinutes(a.slots[0]||{})-startMinutes(b.slots[0]||{})).map(a => (
+                                        <div key={a.id} className="relative">
+                                            <ActivityCard act={a} fav={!!favorites[a.id]} note={notes[a.id]}
+                                                expanded={!!expanded[a.id]}
+                                                onExpand={() => setExpanded(e => ({ ...e, [a.id]: !e[a.id] }))}
+                                                onToggleFav={() => toggleFav(a.id)} onVerify={() => verify(a.id)}
+                                                onRecheck={() => recheck(a.id)} onNote={v => setNote(a.id, v)}
+                                                onHide={() => showHidden ? unhide(a.id) : hide(a.id)} />
+                                            {showHidden && <button onClick={() => unhide(a.id)} className="absolute top-3 right-12 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-semibold">Unhide</button>}
+                                        </div>
+                                    ))}
+                                </div>
+                        )}
+                        {view === 'week' && <WeekView occByDay={occByDay} cardProps={cardProps} />}
+                        {view === 'month' && <MonthView occByDay={occByDay} cardProps={cardProps} />}
+                    </div>
+
+                    {/* FAB add */}
+                    <button onClick={() => setShowAdd(true)} className="fixed bottom-6 right-6 w-14 h-14 rounded-full bg-violet-600 text-white text-2xl shadow-lg hover:bg-violet-700 z-30">+</button>
+
+                    {showAdd && <AddModal onClose={() => setShowAdd(false)} onSave={addCustom} />}
+
+                    {/* Detail modal (from calendar tap) */}
+                    {openAct && (
+                        <div className="fixed inset-0 bg-black/40 flex items-end md:items-center justify-center z-50 p-0 md:p-6" onClick={() => setOpenId(null)}>
+                            <div className="w-full max-w-md max-h-[90vh] overflow-auto" onClick={e => e.stopPropagation()}>
+                                <ActivityCard act={openAct} fav={!!favorites[openAct.id]} note={notes[openAct.id]} expanded={true}
+                                    onExpand={() => setOpenId(null)}
+                                    onToggleFav={() => toggleFav(openAct.id)} onVerify={() => verify(openAct.id)}
+                                    onRecheck={() => recheck(openAct.id)} onNote={v => setNote(openAct.id, v)}
+                                    onHide={() => { hide(openAct.id); setOpenId(null); }} />
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // register service worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+</body>
+</html>
