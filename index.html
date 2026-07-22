@@ -48,7 +48,7 @@
         const { useState, useEffect, useRef, useCallback, useMemo } = React;
 
         // ============ CONFIG ============
-        const APP_VERSION = 'v1.2.0-jul21';
+        const APP_VERSION = 'v1.5.0-jul21';
         // Dedicated Firebase project for Bo Activities (auth gate + Realtime Database storage).
         const FB_CONFIG = {
             apiKey: "AIzaSyDXg6hae7BS7clK6krf-p1uueDchrdLzhU",
@@ -1102,6 +1102,26 @@
             );
         }
 
+        // ============ APPLY UPDATES MODAL ============
+        function ApplyModal({ onClose, onApply }) {
+            const [text, setText] = useState('');
+            const sample = '[{"id":"05-park-slope-storytime-park-slope-library","slots":[{"day":4,"start":"09:30","end":"10:00"}],"lastVerified":"2026-01-01"}]';
+            return (
+                <div className="fixed inset-0 bg-black/40 flex items-end md:items-center justify-center z-50 p-0 md:p-6" onClick={onClose}>
+                    <div className="bg-white rounded-t-3xl md:rounded-2xl w-full max-w-md p-5 max-h-[90vh] overflow-auto" onClick={e => e.stopPropagation()}>
+                        <h2 className="font-bold text-lg text-slate-800 mb-1">Apply recheck updates</h2>
+                        <p className="text-xs text-slate-500 mb-3">Paste the JSON the recheck gave you (an array of changes). It updates the matching activities for both you and Doug.</p>
+                        <textarea value={text} onChange={e => setText(e.target.value)} rows={8} placeholder={sample}
+                            className="w-full text-xs font-mono border border-slate-200 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-violet-200" />
+                        <div className="flex gap-2 mt-4">
+                            <button onClick={onClose} className="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-semibold">Cancel</button>
+                            <button onClick={() => onApply(text)} className="flex-1 py-2.5 rounded-xl bg-violet-600 text-white font-semibold">Apply</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
         // ============ MAIN APP ============
         function App() {
             const [authState, setAuthState] = useState('loading'); // loading | in | denied
@@ -1125,8 +1145,10 @@
             const [expanded, setExpanded] = useState({});
             const [openId, setOpenId] = useState(null);
             const [showAdd, setShowAdd] = useState(false);
+            const [showApply, setShowApply] = useState(false);
             const [showHidden, setShowHidden] = useState(false);
             const [menuOpen, setMenuOpen] = useState(false);
+            const [recheckMsg, setRecheckMsg] = useState('');
 
             // auth
             useEffect(() => {
@@ -1171,6 +1193,57 @@
             const favorites = (remote && remote.favorites) || {};
             const hidden = (remote && remote.hidden) || {};
             const notes = (remote && remote.notes) || {};
+            const control = (remote && remote.control) || {};
+
+            const flash = (msg) => { setRecheckMsg(msg); setTimeout(() => setRecheckMsg(''), 6000); };
+            // Apply a list of recheck changes to the database (writes happen here, in the browser).
+            const applyChangeList = async (changes) => {
+                const existing = (remote && remote.activities) || {};
+                let n = 0, skipped = 0;
+                for (const c of (changes || [])) {
+                    if (!c || !c.id) continue;
+                    if (!existing[c.id]) { skipped++; continue; }   // only update known activities (guards against bad ids)
+                    const patch = {};
+                    ['slots','lastVerified','name','venue','address','type','neighborhood','age','price','registration','description','sourceUrl'].forEach(k => { if (c[k] !== undefined) patch[k] = c[k]; });
+                    if (typeof c.archived === 'boolean') patch.archived = c.archived;
+                    if (Object.keys(patch).length) { try { await root.child('activities/' + c.id).update(patch); n++; } catch {} }
+                }
+                if (n) await root.child('control').update({ lastRunAt: todayStr(), lastSummary: n + ' updated' });
+                return { applied: n, skipped };
+            };
+            // Paste path: the recheck hands you a JSON array of changes; this applies them.
+            const applyPasted = async (text) => {
+                let parsed;
+                try { parsed = JSON.parse((text || '').trim()); } catch { flash('That doesn’t look like valid JSON.'); return; }
+                const changes = Array.isArray(parsed) ? parsed : (parsed && parsed.changes) || [];
+                if (!changes.length) { flash('No changes found in what you pasted.'); return; }
+                const { applied, skipped } = await applyChangeList(changes);
+                setShowApply(false);
+                flash(`Applied ${applied} update${applied === 1 ? '' : 's'}${skipped ? `, skipped ${skipped} unknown id${skipped === 1 ? '' : 's'}` : ''}.`);
+            };
+            // Optional: if an updates.json is ever published to the site, auto-apply it on load.
+            const applyUpdates = async (manual) => {
+                let upd;
+                try { const r = await fetch('./updates.json?v=' + Date.now()); if (!r.ok) return manual && flash('No published updates — use Apply updates to paste them.'); upd = await r.json(); }
+                catch { return manual && flash('No published updates — use Apply updates to paste them.'); }
+                const changes = Array.isArray(upd) ? upd : (upd && upd.changes) || [];
+                const version = (upd && upd.version) || '';
+                const applied = (remote && remote.control && remote.control.lastAppliedUpdate) || '';
+                if (version && version === applied) return manual && flash('Already up to date.');
+                const { applied: n } = await applyChangeList(changes);
+                if (version) await root.child('control').update({ lastAppliedUpdate: version });
+                if (n > 0 || manual) flash(`Applied ${n} update${n === 1 ? '' : 's'} from the recheck.`);
+            };
+            const appliedOnceRef = useRef(false);
+            useEffect(() => {
+                if (authState === 'in' && synced && !appliedOnceRef.current) { appliedOnceRef.current = true; applyUpdates(false); }
+            }, [authState, synced]);
+
+            const openApply = () => { setMenuOpen(false); setShowApply(true); };
+            const recheckStatusLabel = () => {
+                if (control.lastRunAt) { const d = daysSince(String(control.lastRunAt).slice(0,10)); return `Updated ${d<=0?'today':d===1?'yesterday':d+' days ago'}`; }
+                return 'Auto-checks Mondays';
+            };
 
             const activities = useMemo(() => {
                 const src = (remote && remote.activities) ? Object.values(remote.activities)
@@ -1182,8 +1255,9 @@
             const types = useMemo(() => ['All', ...Object.keys(TYPE_STYLE).filter(t => activities.some(a => a.type === t))], [activities]);
 
             const matches = useCallback((a) => {
-                if (!showHidden && hidden[a.id]) return false;
-                if (showHidden && !hidden[a.id]) return false;
+                const away = hidden[a.id] || a.archived;
+                if (!showHidden && away) return false;
+                if (showHidden && !away) return false;
                 if (fType !== 'All' && a.type !== fType) return false;
                 if (fHood !== 'All' && a.neighborhood !== fHood) return false;
                 if (fFree && !isFree(a.price)) return false;
@@ -1203,7 +1277,7 @@
             const occByDay = useMemo(() => {
                 const by = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
                 activities.forEach(a => {
-                    if (!showHidden && hidden[a.id]) return;
+                    if (!showHidden && (hidden[a.id] || a.archived)) return;
                     if (fType !== 'All' && a.type !== fType) return;
                     if (fHood !== 'All' && a.neighborhood !== fHood) return;
                     if (fFree && !isFree(a.price)) return;
@@ -1215,7 +1289,7 @@
                 return by;
             }, [activities, fType, fHood, fFree, fFav, fStale, q, hidden, favorites, showHidden]);
 
-            const staleCount = useMemo(() => activities.filter(a => a._stale && !hidden[a.id]).length, [activities, hidden]);
+            const staleCount = useMemo(() => activities.filter(a => a._stale && !hidden[a.id] && !a.archived).length, [activities, hidden]);
             const activeFilters = (fType!=='All'?1:0)+(fHood!=='All'?1:0)+(fDay?1:0)+(fFree?1:0)+(fFav?1:0)+(fStale?1:0);
 
             const cardProps = { onOpen: (a) => setOpenId(a.id), favSet: favorites };
@@ -1250,9 +1324,13 @@
                                     {(EMAIL_TO_NAME[(user.email||'').toLowerCase()] || 'U')[0]}
                                 </button>
                                 {menuOpen && (
-                                    <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-slate-100 py-1 z-40 text-sm">
+                                    <div className="absolute right-0 mt-2 w-60 bg-white rounded-xl shadow-lg border border-slate-100 py-1 z-40 text-sm">
                                         <div className="px-3 py-2 text-xs text-slate-400 border-b border-slate-50">{user.email}</div>
-                                        <button onClick={() => { setShowHidden(h => !h); setMenuOpen(false); }} className="w-full text-left px-3 py-2 hover:bg-slate-50">{showHidden ? '← Back to active' : `Hidden (${Object.keys(hidden).length})`}</button>
+                                        <button onClick={openApply} className="w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center justify-between">
+                                            <span className="font-medium text-violet-700">📥 Apply recheck updates</span>
+                                            <span className="text-[10px] text-slate-400">{recheckStatusLabel()}</span>
+                                        </button>
+                                        <button onClick={() => { setShowHidden(h => !h); setMenuOpen(false); }} className="w-full text-left px-3 py-2 hover:bg-slate-50 border-t border-slate-50">{showHidden ? '← Back to active' : `Hidden (${Object.keys(hidden).length})`}</button>
                                         <button onClick={() => { exportData(); setMenuOpen(false); }} className="w-full text-left px-3 py-2 hover:bg-slate-50">Export data.json</button>
                                         <div className="px-3 py-2 text-slate-400 text-xs">{APP_VERSION} · {syncErr ? '⚠ ' + syncErr : synced ? '☁ synced' : 'offline'}</div>
                                         <button onClick={() => auth.signOut()} className="w-full text-left px-3 py-2 hover:bg-slate-50 text-red-500">Sign out</button>
@@ -1298,14 +1376,22 @@
                         )}
                     </div>
 
+                    {/* Recheck queued toast */}
+                    {recheckMsg && (
+                        <div className="mx-4 mt-3 rounded-xl bg-violet-50 border border-violet-200 p-3 text-sm text-violet-800 fadeIn flex items-center gap-2">
+                            <span>✅</span>{recheckMsg}
+                        </div>
+                    )}
+
                     {/* Recheck banner */}
                     {staleCount > 0 && !showHidden && (
                         <div className="mx-4 mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 flex items-center gap-3 fadeIn">
                             <span className="text-xl">🔄</span>
                             <div className="flex-1 text-sm text-amber-800">
                                 <b>{staleCount}</b> {staleCount===1?'activity':'activities'} may have shifted since last checked.
-                                <span className="hidden sm:inline"> The weekly auto-recheck watches the source sites; tap one to verify now.</span>
+                                <span className="hidden sm:inline"> The weekly recheck watches the source sites; {recheckStatusLabel().toLowerCase()}.</span>
                             </div>
+                            <button onClick={openApply} className="shrink-0 px-3 py-1.5 rounded-lg bg-violet-600 text-white text-xs font-semibold" title="Paste recheck results to apply them">Apply updates</button>
                             <button onClick={() => { setFStale(true); setShowFilters(true); setView('list'); }} className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-semibold">Review</button>
                         </div>
                     )}
@@ -1341,6 +1427,7 @@
                     <button onClick={() => setShowAdd(true)} className="fixed bottom-6 right-6 w-14 h-14 rounded-full bg-violet-600 text-white text-2xl shadow-lg hover:bg-violet-700 z-30">+</button>
 
                     {showAdd && <AddModal onClose={() => setShowAdd(false)} onSave={addCustom} />}
+                    {showApply && <ApplyModal onClose={() => setShowApply(false)} onApply={applyPasted} />}
 
                     {/* Detail modal (from calendar tap) */}
                     {openAct && (
