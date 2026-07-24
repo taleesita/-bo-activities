@@ -48,7 +48,7 @@
         const { useState, useEffect, useRef, useCallback, useMemo } = React;
 
         // ============ CONFIG ============
-        const APP_VERSION = 'v1.5.0-jul21';
+        const APP_VERSION = 'v1.7.0-jul21';
         // Dedicated Firebase project for Bo Activities (auth gate + Realtime Database storage).
         const FB_CONFIG = {
             apiKey: "AIzaSyDXg6hae7BS7clK6krf-p1uueDchrdLzhU",
@@ -1135,12 +1135,15 @@
 
             const [view, setView] = useState('list');   // list | week | month
             const [q, setQ] = useState('');
-            const [fType, setFType] = useState('All');
-            const [fHood, setFHood] = useState('All');
-            const [fDay, setFDay] = useState(0);         // 0 = all
+            const [fTypes, setFTypes] = useState([]);    // empty = all
+            const [fHoods, setFHoods] = useState([]);    // empty = all
+            const [fDays, setFDays] = useState([]);      // empty = all
             const [fFree, setFFree] = useState(false);
             const [fFav, setFFav] = useState(false);
             const [fStale, setFStale] = useState(false);
+            const [fVerified, setFVerified] = useState(0);   // 0 = off, else max days since verified
+            const toggleFilter = (setFn) => (v) => setFn(prev => prev.includes(v) ? prev.filter(x => x !== v) : [...prev, v]);
+            const clearFilters = () => { setFTypes([]); setFHoods([]); setFDays([]); setFFree(false); setFFav(false); setFStale(false); setFVerified(0); };
             const [showFilters, setShowFilters] = useState(false);
             const [expanded, setExpanded] = useState({});
             const [openId, setOpenId] = useState(null);
@@ -1258,39 +1261,41 @@
                 const away = hidden[a.id] || a.archived;
                 if (!showHidden && away) return false;
                 if (showHidden && !away) return false;
-                if (fType !== 'All' && a.type !== fType) return false;
-                if (fHood !== 'All' && a.neighborhood !== fHood) return false;
+                if (fTypes.length && !fTypes.includes(a.type)) return false;
+                if (fHoods.length && !fHoods.includes(a.neighborhood)) return false;
                 if (fFree && !isFree(a.price)) return false;
                 if (fFav && !favorites[a.id]) return false;
                 if (fStale && !a._stale) return false;
-                if (fDay && !(a.slots || []).some(s => s.day === fDay)) return false;
+                if (fVerified && daysSince(a.lastVerified) > fVerified) return false;
+                if (fDays.length && !(a.slots || []).some(s => fDays.includes(s.day))) return false;
                 if (q) {
                     const hay = `${a.name} ${a.venue} ${a.neighborhood} ${a.type} ${a.age} ${a.description || ''}`.toLowerCase();
                     if (!hay.includes(q.toLowerCase())) return false;
                 }
                 return true;
-            }, [fType, fHood, fFree, fFav, fStale, fDay, q, hidden, favorites, showHidden]);
+            }, [fTypes, fHoods, fFree, fFav, fStale, fVerified, fDays, q, hidden, favorites, showHidden]);
 
             const filtered = useMemo(() => activities.filter(matches), [activities, matches]);
 
-            // occurrences by day for calendar views (respect filters except fDay)
+            // occurrences by day for calendar views
             const occByDay = useMemo(() => {
                 const by = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
                 activities.forEach(a => {
                     if (!showHidden && (hidden[a.id] || a.archived)) return;
-                    if (fType !== 'All' && a.type !== fType) return;
-                    if (fHood !== 'All' && a.neighborhood !== fHood) return;
+                    if (fTypes.length && !fTypes.includes(a.type)) return;
+                    if (fHoods.length && !fHoods.includes(a.neighborhood)) return;
                     if (fFree && !isFree(a.price)) return;
                     if (fFav && !favorites[a.id]) return;
                     if (fStale && !a._stale) return;
+                    if (fVerified && daysSince(a.lastVerified) > fVerified) return;
                     if (q) { const hay = `${a.name} ${a.venue} ${a.neighborhood} ${a.type}`.toLowerCase(); if (!hay.includes(q.toLowerCase())) return; }
-                    (a.slots || []).forEach(s => { if (by[s.day]) by[s.day].push({ act: a, slot: s }); });
+                    (a.slots || []).forEach(s => { if (by[s.day] && (!fDays.length || fDays.includes(s.day))) by[s.day].push({ act: a, slot: s }); });
                 });
                 return by;
-            }, [activities, fType, fHood, fFree, fFav, fStale, q, hidden, favorites, showHidden]);
+            }, [activities, fTypes, fHoods, fFree, fFav, fStale, fVerified, fDays, q, hidden, favorites, showHidden]);
 
             const staleCount = useMemo(() => activities.filter(a => a._stale && !hidden[a.id] && !a.archived).length, [activities, hidden]);
-            const activeFilters = (fType!=='All'?1:0)+(fHood!=='All'?1:0)+(fDay?1:0)+(fFree?1:0)+(fFav?1:0)+(fStale?1:0);
+            const activeFilters = fTypes.length + fHoods.length + fDays.length + (fFree?1:0)+(fFav?1:0)+(fStale?1:0)+(fVerified?1:0);
 
             const cardProps = { onOpen: (a) => setOpenId(a.id), favSet: favorites };
             const openAct = openId ? activities.find(a => a.id === openId) : null;
@@ -1357,20 +1362,25 @@
                         {showFilters && (
                             <div className="px-4 pb-3 space-y-2 fadeIn border-t border-slate-100 pt-2">
                                 <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-                                    <Chip active={fDay===0} onClick={() => setFDay(0)}>Any day</Chip>
-                                    {[1,2,3,4,5,6,7].map(d => <Chip key={d} active={fDay===d} onClick={() => setFDay(fDay===d?0:d)}>{DAY_NAMES[d]}</Chip>)}
+                                    <Chip active={fDays.length===0} onClick={() => setFDays([])}>Any day</Chip>
+                                    {[1,2,3,4,5,6,7].map(d => <Chip key={d} active={fDays.includes(d)} onClick={() => toggleFilter(setFDays)(d)}>{DAY_NAMES[d]}</Chip>)}
                                 </div>
                                 <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-                                    {types.map(t => <Chip key={t} active={fType===t} onClick={() => setFType(t)} color={t!=='All'?`${typeStyle(t).bg} ${typeStyle(t).text} border-transparent`:''}>{t}</Chip>)}
+                                    <Chip active={fTypes.length===0} onClick={() => setFTypes([])}>All types</Chip>
+                                    {types.filter(t => t!=='All').map(t => <Chip key={t} active={fTypes.includes(t)} onClick={() => toggleFilter(setFTypes)(t)} color={fTypes.includes(t)?`${typeStyle(t).bg} ${typeStyle(t).text} border-transparent`:''}>{t}</Chip>)}
                                 </div>
                                 <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-                                    {hoods.map(h => <Chip key={h} active={fHood===h} onClick={() => setFHood(h)}>{h}</Chip>)}
+                                    <Chip active={fHoods.length===0} onClick={() => setFHoods([])}>All areas</Chip>
+                                    {hoods.filter(h => h!=='All').map(h => <Chip key={h} active={fHoods.includes(h)} onClick={() => toggleFilter(setFHoods)(h)}>{h}</Chip>)}
                                 </div>
                                 <div className="flex gap-1.5 flex-wrap">
                                     <Chip active={fFree} onClick={() => setFFree(f=>!f)} color="bg-green-600 text-white border-green-600">Free only</Chip>
                                     <Chip active={fFav} onClick={() => setFFav(f=>!f)} color="bg-pink-500 text-white border-pink-500">❤️ Favorites</Chip>
                                     <Chip active={fStale} onClick={() => setFStale(f=>!f)} color="bg-amber-500 text-white border-amber-500">Needs recheck</Chip>
-                                    {activeFilters>0 && <Chip active={false} onClick={() => { setFType('All'); setFHood('All'); setFDay(0); setFFree(false); setFFav(false); setFStale(false); }}>Clear all</Chip>}
+                                    <Chip active={fVerified===14} onClick={() => setFVerified(v=>v===14?0:14)} color="bg-emerald-600 text-white border-emerald-600">Verified ≤14d</Chip>
+                                    <Chip active={fVerified===28} onClick={() => setFVerified(v=>v===28?0:28)} color="bg-emerald-600 text-white border-emerald-600">≤28d</Chip>
+                                    <Chip active={fVerified===56} onClick={() => setFVerified(v=>v===56?0:56)} color="bg-emerald-600 text-white border-emerald-600">≤56d</Chip>
+                                    {activeFilters>0 && <Chip active={false} onClick={clearFilters}>Clear all</Chip>}
                                 </div>
                             </div>
                         )}
